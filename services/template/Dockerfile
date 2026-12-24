@@ -4,5 +4,7 @@ COPY package*.json ./
 RUN npm ci
 COPY . .
 RUN npm run build
-EXPOSE 3000
+# Each service copy changes this one value (auth 4001, links 4002, ...)
+ENV PORT=3000
+EXPOSE ${PORT}
 CMD ["node", "dist/server.js"]
