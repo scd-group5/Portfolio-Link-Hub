@@ -75,6 +75,48 @@ describe("PUT and DELETE /links/:id", () => {
   });
 });
 
+describe("GET /go/:id", () => {
+  process.env.REPORT_URL = "http://report.test";
+  let fetchMock: jest.SpyInstance;
+
+  beforeEach(() => {
+    fetchMock = jest.spyOn(global, "fetch");
+    jest.spyOn(console, "error").mockImplementation(() => {});
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  test("records the click in Report and redirects to the link", async () => {
+    query.mockResolvedValue({ rows: [{ url: "https://github.com" }] });
+    fetchMock.mockResolvedValue(new Response(null, { status: 201 }));
+
+    const res = await request(app).get("/go/5");
+
+    expect(res.status).toBe(302);
+    expect(res.headers.location).toBe("https://github.com");
+    expect(fetchMock).toHaveBeenCalledWith(
+      "http://report.test/clicks",
+      expect.objectContaining({ method: "POST", body: JSON.stringify({ linkId: 5 }) })
+    );
+  });
+
+  test("still redirects when Report is down", async () => {
+    query.mockResolvedValue({ rows: [{ url: "https://github.com" }] });
+    fetchMock.mockRejectedValue(new Error("connect ECONNREFUSED"));
+
+    const res = await request(app).get("/go/5");
+
+    expect(res.status).toBe(302);
+    expect(res.headers.location).toBe("https://github.com");
+  });
+
+  test("unknown or hidden link returns 404 and records nothing", async () => {
+    query.mockResolvedValue({ rows: [] });
+    const res = await request(app).get("/go/99");
+    expect(res.status).toBe(404);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
 describe("PATCH /links/reorder", () => {
   test("sets each link's position to its place in the array", async () => {
     const client = { query: jest.fn().mockResolvedValue({}), release: jest.fn() };

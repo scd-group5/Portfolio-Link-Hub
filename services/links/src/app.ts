@@ -115,4 +115,32 @@ app.delete("/links/:id", staff, async (req, res) => {
   res.status(204).end();
 });
 
+// GET /go/:id -> record the click in the Report service, then redirect to the link
+app.get("/go/:id", async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id)) {
+    return res.status(400).json({ error: "Invalid id" });
+  }
+  const result = await pool.query("SELECT url FROM links WHERE id = $1 AND visible = TRUE", [id]);
+  const link = result.rows[0];
+  if (!link) {
+    return res.status(404).json({ error: "Link not found" });
+  }
+
+  // Tell Report about the click. If Report is down or slow (over 1 second),
+  // only log it: the visitor must still be redirected.
+  try {
+    await fetch(`${process.env.REPORT_URL}/clicks`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ linkId: id }),
+      signal: AbortSignal.timeout(1000),
+    });
+  } catch (err) {
+    console.error(`Could not record click for link ${id}:`, (err as Error).message);
+  }
+
+  res.redirect(302, link.url);
+});
+
 export default app;
