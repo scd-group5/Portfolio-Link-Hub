@@ -1,3 +1,5 @@
+# Whole system: `docker compose up --build`
+# Shared secrets come from the root .env file (copy .env.example to .env first).
 services:
   db:
     image: postgres:16-alpine
@@ -9,6 +11,80 @@ services:
       - "5432:5432"
     volumes:
       - db-data:/var/lib/postgresql/data
+    # Services only start once Postgres accepts connections.
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d linkhub"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  auth:
+    build: ./services/auth
+    # Create the demo users (safe to repeat), then start the service.
+    command: sh -c "node dist/seed.js && node dist/server.js"
+    ports:
+      - "4001:4001"
+    environment:
+      PORT: 4001
+      DATABASE_URL: postgres://app:app@db:5432/linkhub
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  links:
+    build: ./services/links
+    ports:
+      - "4002:4002"
+    environment:
+      PORT: 4002
+      DATABASE_URL: postgres://app:app@db:5432/linkhub
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
+      REPORT_URL: http://report:4005
+    depends_on:
+      db:
+        condition: service_healthy
+
+  profile:
+    build: ./services/profile
+    ports:
+      - "4003:4003"
+    environment:
+      PORT: 4003
+      DATABASE_URL: postgres://app:app@db:5432/linkhub
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  notification:
+    build: ./services/notification
+    ports:
+      - "4004:4004"
+    environment:
+      PORT: 4004
+      DATABASE_URL: postgres://app:app@db:5432/linkhub
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
+      MAIL_HOST: ${MAIL_HOST:-sandbox.smtp.mailtrap.io}
+      MAIL_PORT: ${MAIL_PORT:-2525}
+      MAIL_USER: ${MAIL_USER:-}
+      MAIL_PASS: ${MAIL_PASS:-}
+      OWNER_EMAIL: ${OWNER_EMAIL:-owner@example.com}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  report:
+    build: ./services/report
+    ports:
+      - "4005:4005"
+    environment:
+      PORT: 4005
+      DATABASE_URL: postgres://app:app@db:5432/linkhub
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
+    depends_on:
+      db:
+        condition: service_healthy
 
 volumes:
   db-data:
