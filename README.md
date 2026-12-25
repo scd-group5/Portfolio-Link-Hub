@@ -1,8 +1,8 @@
 # Portfolio Link Hub
 
-A personal website and link hub (SWEG5107 group project, option P1). The owner manages a profile, CV and projects and keeps all their links on one public page. Visitors can send a contact message that is e-mailed to the owner, and the owner sees a link-click report that can be filtered and exported to Excel.
+A personal website and link hub (SWEG5107 group project). The owner manages a profile, CV and projects and keeps all their links on one public page. Visitors can send a contact message that is e-mailed to the owner, and the owner sees a link-click report that can be filtered and exported to Excel.
 
-All data in this project is fake.
+All data in this project is fabricated.
 
 ## Features
 
@@ -11,7 +11,7 @@ All data in this project is fake.
 3. **Contact form.** Saves the message and e-mails the owner through Nodemailer (Mailtrap sandbox).
 4. **Link-click report.** Clicks per day, filtered by date range and link, exported to Excel.
 
-Login has two roles: **admin** (everything) and **editor** (links and profile only; no report).
+Login has two roles: **admin** (everything) and **editor** (links and profile only; no report.
 
 ## Architecture
 
@@ -115,6 +115,5 @@ tests/integration Jest integration test
 | ts-jest | 29.4.15 | Running TypeScript tests in Jest |
 | Supertest | 7.3.2 | Calling the Express apps in unit tests |
 | ts-node-dev | 2.0.0 | Running services in development |
-| @types/* (node, express, jest, pg, bcrypt, jsonwebtoken, nodemailer, supertest, react, react-dom) | various | TypeScript type definitions |
 
 Infrastructure: Node.js 20, PostgreSQL 16 (`postgres:16-alpine`), Docker and Docker Compose, GitHub Actions, Mailtrap (e-mail sandbox).
