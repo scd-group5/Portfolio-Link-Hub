@@ -1,0 +1,80 @@
+openapi: 3.0.3
+info:
+  title: Auth service
+  version: 1.0.0
+  description: Logs users in and issues JWTs holding {sub, email, role}. Roles are admin and editor.
+servers:
+  - url: http://localhost:4001
+# Endpoints are public unless they list bearerAuth below.
+security: []
+paths:
+  /health:
+    get:
+      summary: Health check
+      responses:
+        "200":
+          description: Service is running
+  /login:
+    post:
+      summary: Log in with e-mail and password
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email, example: admin@example.com }
+                password: { type: string, example: admin123 }
+      responses:
+        "200":
+          description: Logged in; the token expires after 1 day
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  token: { type: string }
+        "400":
+          description: email or password missing
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401":
+          description: Wrong e-mail or password
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /me:
+    get:
+      summary: The user in the current token
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id: { type: integer, example: 1 }
+                  email: { type: string, example: admin@example.com }
+                  role: { type: string, enum: [admin, editor] }
+        "401":
+          description: Missing or invalid token
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    Error:
+      type: object
+      properties:
+        error: { type: string }

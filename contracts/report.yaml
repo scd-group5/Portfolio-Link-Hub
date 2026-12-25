@@ -1,0 +1,131 @@
+openapi: 3.0.3
+info:
+  title: Report service
+  version: 1.0.0
+  description: Records link clicks and reports clicks per day, as JSON or as an Excel file (ExcelJS).
+servers:
+  - url: http://localhost:4005
+# Endpoints are public unless they list bearerAuth below.
+security: []
+paths:
+  /health:
+    get:
+      summary: Health check
+      responses:
+        "200":
+          description: Service is running
+  /clicks:
+    post:
+      summary: Record one click (called by the Link Hub service)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [linkId]
+              properties:
+                linkId: { type: integer, minimum: 1, example: 3 }
+      responses:
+        "201":
+          description: Click saved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean }
+        "400":
+          description: linkId missing or not a positive integer
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /reports/clicks:
+    get:
+      summary: Clicks per day (UTC) matching the filters (admin only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/From"
+        - $ref: "#/components/parameters/To"
+        - $ref: "#/components/parameters/LinkId"
+      responses:
+        "200":
+          description: One row per day that has clicks, oldest first
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    day: { type: string, format: date, example: "2026-12-24" }
+                    count: { type: integer, example: 4 }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /reports/clicks/export:
+    get:
+      summary: The same report as an Excel file (admin only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/From"
+        - $ref: "#/components/parameters/To"
+        - $ref: "#/components/parameters/LinkId"
+      responses:
+        "200":
+          description: clicks-report.xlsx with the columns Day and Clicks
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                format: binary
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    From:
+      name: from
+      in: query
+      required: false
+      description: First day to include (YYYY-MM-DD)
+      schema: { type: string, format: date }
+    To:
+      name: to
+      in: query
+      required: false
+      description: Last day to include, the whole day (YYYY-MM-DD)
+      schema: { type: string, format: date }
+    LinkId:
+      name: linkId
+      in: query
+      required: false
+      schema: { type: integer }
+  schemas:
+    Error:
+      type: object
+      properties:
+        error: { type: string }
+  responses:
+    BadRequest:
+      description: from/to not YYYY-MM-DD, or linkId not an integer
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    Unauthorized:
+      description: Missing or invalid token
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    Forbidden:
+      description: Not an admin
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }

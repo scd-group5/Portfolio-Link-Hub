@@ -1,0 +1,89 @@
+openapi: 3.0.3
+info:
+  title: Profile service
+  version: 1.0.0
+  description: The owner's profile, CV and projects (a single profile).
+servers:
+  - url: http://localhost:4003
+# Endpoints are public unless they list bearerAuth below.
+security: []
+paths:
+  /health:
+    get:
+      summary: Health check
+      responses:
+        "200":
+          description: Service is running
+  /profile:
+    get:
+      summary: Get the profile (public)
+      responses:
+        "200":
+          description: The profile
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Profile" }
+        "404":
+          description: No profile yet
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+    put:
+      summary: Replace the profile (admin or editor)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Profile" }
+      responses:
+        "200":
+          description: Saved profile
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Profile" }
+        "400":
+          description: name is empty, or a field has the wrong type
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401":
+          description: Missing or invalid token
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: Role not allowed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    Project:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string, example: Portfolio Link Hub }
+        description: { type: string }
+        url: { type: string }
+    Profile:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string, example: Alex Example }
+        title: { type: string, example: Software Engineering Student }
+        bio: { type: string }
+        cv_text: { type: string }
+        projects:
+          type: array
+          items: { $ref: "#/components/schemas/Project" }
+    Error:
+      type: object
+      properties:
+        error: { type: string }

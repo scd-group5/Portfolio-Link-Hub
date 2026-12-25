@@ -1,0 +1,88 @@
+openapi: 3.0.3
+info:
+  title: Notification service
+  version: 1.0.0
+  description: >
+    Contact form. Saves each message and e-mails the owner.
+    Required interface: an SMTP server (Mailtrap sandbox), used through the Nodemailer library.
+servers:
+  - url: http://localhost:4004
+# Endpoints are public unless they list bearerAuth below.
+security: []
+paths:
+  /health:
+    get:
+      summary: Health check
+      responses:
+        "200":
+          description: Service is running
+  /contact:
+    post:
+      summary: Send a contact message (public)
+      description: The message is saved even if the e-mail cannot be sent; that error is only logged.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, email, message]
+              properties:
+                name: { type: string, maxLength: 100, example: Sam Visitor }
+                email: { type: string, format: email, maxLength: 200, example: sam@example.com }
+                message: { type: string, maxLength: 5000, example: Hello! }
+      responses:
+        "201":
+          description: Message saved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean }
+        "400":
+          description: A field is missing or the e-mail is invalid
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /messages:
+    get:
+      summary: List contact messages, newest first (admin only)
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: The messages
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id: { type: integer }
+                    name: { type: string }
+                    email: { type: string }
+                    message: { type: string }
+                    created_at: { type: string, format: date-time }
+        "401":
+          description: Missing or invalid token
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: Not an admin
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    Error:
+      type: object
+      properties:
+        error: { type: string }
