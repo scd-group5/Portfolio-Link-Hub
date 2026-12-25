@@ -2,6 +2,7 @@
 
 import { useEffect, useState, FormEvent } from "react";
 import { api } from "@/lib/api";
+import { Button, Card, CardHeader, Field, Input, Notice, Skeleton, Textarea } from "@/components/ui";
 
 type Project = { name: string; description?: string; url?: string };
 
@@ -24,24 +25,33 @@ function textToProjects(text: string): Project[] {
 
 export default function ProfileForm() {
   const [form, setForm] = useState({ name: "", title: "", bio: "", cv_text: "", projects: "" });
-  const [message, setMessage] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
   useEffect(() => {
     api("/profile/profile").then(async (res) => {
-      if (!res.ok) return setMessage("Could not load the profile");
-      const p = await res.json();
-      setForm({ name: p.name, title: p.title, bio: p.bio, cv_text: p.cv_text, projects: projectsToText(p.projects) });
+      if (res.ok) {
+        const p = await res.json();
+        setForm({ name: p.name, title: p.title, bio: p.bio, cv_text: p.cv_text, projects: projectsToText(p.projects) });
+      } else {
+        setMessage({ type: "error", text: "Could not load the profile." });
+      }
+      setLoading(false);
     });
   }, []);
 
   async function save(e: FormEvent) {
     e.preventDefault();
+    setSaving(true);
+    setMessage(null);
     const res = await api("/profile/profile", {
       method: "PUT",
       body: JSON.stringify({ ...form, projects: textToProjects(form.projects) }),
     });
     const body = await res.json().catch(() => ({}));
-    setMessage(res.ok ? "Profile saved" : body.error || "Save failed");
+    setSaving(false);
+    setMessage(res.ok ? { type: "success", text: "Profile saved." } : { type: "error", text: body.error || "Save failed." });
   }
 
   // One handler for every field: the input's name says which field changed.
@@ -49,25 +59,50 @@ export default function ProfileForm() {
     setForm({ ...form, [e.target.name]: e.target.value });
   }
 
-  const box = "w-full rounded border px-3 py-2";
+  if (loading) {
+    return (
+      <Card className="space-y-4 p-6">
+        {[1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-10" />)}
+      </Card>
+    );
+  }
 
   return (
-    <section>
-      <h2 className="mb-4 text-xl font-semibold">Profile</h2>
-      <form onSubmit={save} className="space-y-3">
-        <label className="block">Name<input name="name" required value={form.name} onChange={update} className={box} /></label>
-        <label className="block">Title<input name="title" value={form.title} onChange={update} className={box} /></label>
-        <label className="block">Bio<textarea name="bio" rows={3} value={form.bio} onChange={update} className={box} /></label>
-        <label className="block">CV<textarea name="cv_text" rows={5} value={form.cv_text} onChange={update} className={box} /></label>
-        <label className="block">
-          Projects <span className="text-sm text-gray-500">(one per line: Name | Description | URL)</span>
-          <textarea name="projects" rows={4} value={form.projects} onChange={update} className={box} />
-        </label>
-        <div className="flex items-center gap-4">
-          <button type="submit" className="rounded bg-black px-4 py-2 text-white">Save profile</button>
-          {message && <span className="text-sm">{message}</span>}
+    <form onSubmit={save} className="space-y-6">
+      <Card>
+        <CardHeader title="About you" description="Shown at the top of your public page." />
+        <div className="grid gap-5 p-5 sm:grid-cols-2 sm:p-6">
+          <Field label="Name">
+            <Input name="name" required value={form.name} onChange={update} />
+          </Field>
+          <Field label="Title">
+            <Input name="title" placeholder="e.g. Software Engineer" value={form.title} onChange={update} />
+          </Field>
+          <div className="sm:col-span-2">
+            <Field label="Bio">
+              <Textarea name="bio" rows={3} value={form.bio} onChange={update} />
+            </Field>
+          </div>
         </div>
-      </form>
-    </section>
+      </Card>
+
+      <Card>
+        <CardHeader title="CV and projects" />
+        <div className="space-y-5 p-5 sm:p-6">
+          <Field label="CV" hint="Line breaks are kept on the public page.">
+            <Textarea name="cv_text" rows={6} value={form.cv_text} onChange={update} />
+          </Field>
+          <Field label="Projects" hint="One project per line: Name | Description | URL. Description and URL are optional.">
+            <Textarea name="projects" rows={4} value={form.projects} onChange={update} className="font-mono text-[13px]" />
+          </Field>
+        </div>
+      </Card>
+
+      {message && <Notice type={message.type}>{message.text}</Notice>}
+
+      <div className="flex justify-end">
+        <Button type="submit" loading={saving}>Save profile</Button>
+      </div>
+    </form>
   );
 }

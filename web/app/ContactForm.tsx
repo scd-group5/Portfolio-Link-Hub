@@ -1,27 +1,39 @@
 "use client";
 
 import { useState, FormEvent } from "react";
+import { Button, Field, Input, Notice, Textarea } from "@/components/ui";
 
 const empty = { name: "", email: "", message: "" };
 
 // Sends {name, email, message} to the Notification service, which saves it and e-mails the owner.
 export default function ContactForm() {
   const [form, setForm] = useState(empty);
-  const [status, setStatus] = useState("");
+  const [sending, setSending] = useState(false);
+  const [result, setResult] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    setStatus("Sending...");
-    const res = await fetch("/api/notification/contact", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(form),
-    });
-    if (res.ok) {
-      setForm(empty);
-      setStatus("Thanks! Your message was sent.");
-    } else {
-      setStatus(res.status === 400 ? "Please fill in every field with a valid e-mail." : "Something went wrong, try again.");
+    setSending(true);
+    setResult(null);
+    try {
+      const res = await fetch("/api/notification/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(form),
+      });
+      if (res.ok) {
+        setForm(empty);
+        setResult({ type: "success", text: "Thanks! Your message was sent." });
+      } else {
+        setResult({
+          type: "error",
+          text: res.status === 400 ? "Please fill in every field with a valid e-mail." : "Something went wrong, try again.",
+        });
+      }
+    } catch {
+      setResult({ type: "error", text: "Could not reach the server, try again." });
+    } finally {
+      setSending(false);
     }
   }
 
@@ -29,20 +41,23 @@ export default function ContactForm() {
     setForm({ ...form, [e.target.name]: e.target.value });
   }
 
-  const box = "w-full rounded border px-3 py-2";
-
   return (
-    <section>
-      <h2 className="mb-3 text-xl font-semibold">Contact me</h2>
-      <form onSubmit={submit} className="space-y-3">
-        <input name="name" required placeholder="Your name" value={form.name} onChange={update} className={box} />
-        <input name="email" type="email" required placeholder="Your e-mail" value={form.email} onChange={update} className={box} />
-        <textarea name="message" required rows={4} placeholder="Message" value={form.message} onChange={update} className={box} />
-        <div className="flex items-center gap-4">
-          <button type="submit" className="rounded bg-black px-4 py-2 text-white">Send</button>
-          {status && <span className="text-sm">{status}</span>}
-        </div>
-      </form>
-    </section>
+    <form onSubmit={submit} className="space-y-4">
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Name">
+          <Input name="name" required autoComplete="name" value={form.name} onChange={update} />
+        </Field>
+        <Field label="E-mail">
+          <Input name="email" type="email" required autoComplete="email" value={form.email} onChange={update} />
+        </Field>
+      </div>
+      <Field label="Message">
+        <Textarea name="message" required rows={5} value={form.message} onChange={update} />
+      </Field>
+      {result && <Notice type={result.type}>{result.text}</Notice>}
+      <Button type="submit" loading={sending} className="w-full sm:w-auto">
+        {sending ? "Sending…" : "Send message"}
+      </Button>
+    </form>
   );
 }

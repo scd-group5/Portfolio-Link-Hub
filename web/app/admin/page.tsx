@@ -1,11 +1,5 @@
 import LinksEditor from "./LinksEditor";
-import ProfileForm from "./ProfileForm";
 
-export default function AdminPage() {
-  return (
-    <>
-      <LinksEditor />
-      <ProfileForm />
-    </>
-  );
+export default function AdminLinksPage() {
+  return <LinksEditor />;
 }

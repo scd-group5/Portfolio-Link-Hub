@@ -1,7 +1,34 @@
 @import "tailwindcss";
 
+/* Design tokens: one neutral scale (Tailwind's "stone") plus one accent colour.
+   Use them as classes, e.g. bg-accent, text-accent, ring-accent/30. */
+@theme {
+  --color-accent: #0f6b5c;        /* deep teal: buttons, links, highlights */
+  --color-accent-hover: #0b5548;
+  --color-accent-soft: #e6f2ef;   /* light teal background for badges and active items */
+
+  /* System fonts only: no download needed, also inside Docker. */
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, ui-serif, serif;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
 body {
-  background: #ffffff;
-  color: #171717;
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-stone-50);
+  color: var(--color-stone-900);
+  font-family: var(--font-sans);
+}
+
+/* Respect users who turn animations off in their system settings. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
 }
