@@ -4,14 +4,15 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { getRole, logout, Role } from "@/lib/api";
-import { Chart, Close, Globe, LinkIcon, Logout, Menu, User } from "@/components/icons";
+import { Chart, Close, Globe, LinkIcon, Logout, Mail, Menu, User } from "@/components/icons";
 import { Badge, Spinner, cx, focusRing } from "@/components/ui";
 
 const pages = [
   { href: "/admin", label: "Links", icon: LinkIcon, adminOnly: false },
   { href: "/admin/profile", label: "Profile", icon: User, adminOnly: false },
-  // Editors don't see the report (the Report service refuses them too).
+  // Editors don't see the report or messages (the services refuse them too).
   { href: "/admin/report", label: "Report", icon: Chart, adminOnly: true },
+  { href: "/admin/messages", label: "Messages", icon: Mail, adminOnly: true },
 ];
 
 // Shared frame for every /admin page: checks the login, shows the sidebar and the header.
