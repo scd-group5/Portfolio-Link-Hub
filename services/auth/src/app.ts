@@ -3,6 +3,7 @@ import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import { pool } from "./db";
 import { requireRole } from "./requireRole";
+import { errorHandler } from "./errorHandler";
 
 const app = express();
 app.use(express.json());
@@ -42,5 +43,8 @@ app.get("/me", requireRole("admin", "editor"), (req, res) => {
   const { sub, email, role } = req.user!;
   res.json({ id: Number(sub), email, role });
 });
+
+// Must come after all routes: catches any error they throw.
+app.use(errorHandler);
 
 export default app;

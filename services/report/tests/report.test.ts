@@ -9,6 +9,8 @@ import app from "../src/app";
 
 const query = pool.query as jest.Mock;
 process.env.JWT_SECRET = "test-secret";
+process.env.INTERNAL_KEY = "test-internal-key";
+const internal = { "X-Internal-Key": "test-internal-key" };
 
 const token = (role: string) =>
   `Bearer ${jwt.sign({ sub: "1", email: `${role}@example.com`, role }, "test-secret")}`;
@@ -18,14 +20,26 @@ beforeEach(() => query.mockReset());
 describe("POST /clicks", () => {
   test("saves the click and returns 201", async () => {
     query.mockResolvedValue({ rows: [] });
-    const res = await request(app).post("/clicks").send({ linkId: 3 });
+    const res = await request(app).post("/clicks").set(internal).send({ linkId: 3 });
     expect(res.status).toBe(201);
     expect(query).toHaveBeenCalledWith("INSERT INTO clicks (link_id) VALUES ($1)", [3]);
   });
 
   test("a missing linkId returns 400", async () => {
-    const res = await request(app).post("/clicks").send({});
+    const res = await request(app).post("/clicks").set(internal).send({});
     expect(res.status).toBe(400);
+    expect(query).not.toHaveBeenCalled();
+  });
+
+  test("without the internal key returns 401 and saves nothing", async () => {
+    const res = await request(app).post("/clicks").send({ linkId: 3 });
+    expect(res.status).toBe(401);
+    expect(query).not.toHaveBeenCalled();
+  });
+
+  test("with a wrong internal key returns 401", async () => {
+    const res = await request(app).post("/clicks").set("X-Internal-Key", "guess").send({ linkId: 3 });
+    expect(res.status).toBe(401);
     expect(query).not.toHaveBeenCalled();
   });
 });
@@ -33,7 +47,7 @@ describe("POST /clicks", () => {
 describe("GET /reports/clicks", () => {
   test("after one click, the admin sees a count of 1", async () => {
     query.mockResolvedValueOnce({ rows: [] }); // the INSERT
-    await request(app).post("/clicks").send({ linkId: 3 });
+    await request(app).post("/clicks").set(internal).send({ linkId: 3 });
 
     query.mockResolvedValueOnce({ rows: [{ day: "2026-12-24", count: 1 }] }); // the report
     const res = await request(app)

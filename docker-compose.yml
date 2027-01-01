@@ -41,6 +41,7 @@ services:
       DATABASE_URL: postgres://app:app@db:5432/linkhub
       JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
       REPORT_URL: http://report:4005
+      INTERNAL_KEY: ${INTERNAL_KEY:?set INTERNAL_KEY in .env}
     depends_on:
       db:
         condition: service_healthy
@@ -82,6 +83,7 @@ services:
       PORT: 4005
       DATABASE_URL: postgres://app:app@db:5432/linkhub
       JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
+      INTERNAL_KEY: ${INTERNAL_KEY:?set INTERNAL_KEY in .env}
     depends_on:
       db:
         condition: service_healthy

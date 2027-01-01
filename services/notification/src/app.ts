@@ -2,6 +2,7 @@ import express from "express";
 import { pool } from "./db";
 import { sendToOwner } from "./mailer";
 import { requireRole } from "./requireRole";
+import { errorHandler } from "./errorHandler";
 
 const app = express();
 app.use(express.json());
@@ -49,5 +50,8 @@ app.get("/messages", requireRole("admin"), async (_req, res) => {
   );
   res.json(result.rows);
 });
+
+// Must come after all routes: catches any error they throw.
+app.use(errorHandler);
 
 export default app;

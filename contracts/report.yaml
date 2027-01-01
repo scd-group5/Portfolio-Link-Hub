@@ -17,6 +17,9 @@ paths:
   /clicks:
     post:
       summary: Record one click (called by the Link Hub service)
+      description: Only the Link Hub service may call this; it proves it with the shared internal key.
+      security:
+        - internalKey: []
       requestBody:
         required: true
         content:
@@ -37,6 +40,11 @@ paths:
                   ok: { type: boolean }
         "400":
           description: linkId missing or not a positive integer
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401":
+          description: X-Internal-Key header missing or wrong
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
@@ -90,6 +98,11 @@ components:
       type: http
       scheme: bearer
       bearerFormat: JWT
+    internalKey:
+      type: apiKey
+      in: header
+      name: X-Internal-Key
+      description: Shared secret between Link Hub and Report (INTERNAL_KEY)
   parameters:
     From:
       name: from

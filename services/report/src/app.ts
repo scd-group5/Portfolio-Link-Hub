@@ -1,7 +1,9 @@
 import express, { Request, Response } from "express";
 import ExcelJS from "exceljs";
+import { timingSafeEqual } from "node:crypto";
 import { pool } from "./db";
 import { requireRole } from "./requireRole";
+import { errorHandler } from "./errorHandler";
 
 const app = express();
 app.use(express.json());
@@ -12,8 +14,24 @@ app.get("/health", (_req, res) => {
   res.json({ status: "ok" });
 });
 
-// POST /clicks {linkId} -> 201. Called by the Link Hub service on every /go/:id.
+// True if the request carries the shared secret in the X-Internal-Key header.
+// timingSafeEqual compares in constant time, so the key can't be guessed by measuring
+// how long the comparison takes. If INTERNAL_KEY isn't set, nothing is accepted.
+function hasInternalKey(req: Request) {
+  const expected = process.env.INTERNAL_KEY;
+  const given = req.get("X-Internal-Key");
+  if (!expected || !given) return false;
+  const a = Buffer.from(given);
+  const b = Buffer.from(expected);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+// POST /clicks {linkId} -> 201. Only for the Link Hub service (on every /go/:id),
+// which proves it with the internal key; visitors can't add fake clicks.
 app.post("/clicks", async (req, res) => {
+  if (!hasInternalKey(req)) {
+    return res.status(401).json({ error: "Internal key missing or wrong" });
+  }
   const linkId = req.body?.linkId;
   if (!Number.isInteger(linkId) || linkId < 1) {
     return res.status(400).json({ error: "linkId must be a positive integer" });
@@ -93,5 +111,8 @@ app.get("/reports/clicks/export", adminOnly, async (req, res) => {
   res.setHeader("Content-Disposition", 'attachment; filename="clicks-report.xlsx"');
   res.send(Buffer.from(buffer));
 });
+
+// Must come after all routes: catches any error they throw.
+app.use(errorHandler);
 
 export default app;

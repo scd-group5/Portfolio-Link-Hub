@@ -46,7 +46,7 @@ You need Docker (with Docker Compose).
 ```bash
 git clone <this repo>
 cd Portfolio-Link-Hub
-cp .env.example .env          # then set JWT_SECRET to any long random string
+cp .env.example .env          # then set JWT_SECRET and INTERNAL_KEY to long random strings
 docker compose up --build -d
 docker compose exec -T db psql -U app -d linkhub < seed/demo-data.sql   # 6 links, ~200 clicks
 ```

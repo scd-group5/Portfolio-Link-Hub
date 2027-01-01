@@ -5,6 +5,7 @@ info:
   description: >
     Manages the owner's links (add, edit, delete, reorder, hide) and redirects clicks.
     Required interface: on every click it calls POST {REPORT_URL}/clicks on the Report service.
+    It sends the shared secret INTERNAL_KEY in the X-Internal-Key header.
 servers:
   - url: http://localhost:4002
 # Endpoints are public unless they list bearerAuth below.

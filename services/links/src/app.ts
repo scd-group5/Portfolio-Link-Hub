@@ -1,6 +1,7 @@
 import express, { Request, Response, NextFunction } from "express";
 import { pool } from "./db";
 import { requireRole } from "./requireRole";
+import { errorHandler } from "./errorHandler";
 
 const app = express();
 app.use(express.json());
@@ -132,7 +133,8 @@ app.get("/go/:id", async (req, res) => {
   try {
     await fetch(`${process.env.REPORT_URL}/clicks`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      // The shared secret proves to Report that this request comes from Link Hub.
+      headers: { "Content-Type": "application/json", "X-Internal-Key": process.env.INTERNAL_KEY ?? "" },
       body: JSON.stringify({ linkId: id }),
       signal: AbortSignal.timeout(1000),
     });
@@ -142,5 +144,8 @@ app.get("/go/:id", async (req, res) => {
 
   res.redirect(302, link.url);
 });
+
+// Must come after all routes: catches any error they throw.
+app.use(errorHandler);
 
 export default app;

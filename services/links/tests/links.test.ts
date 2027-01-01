@@ -77,6 +77,7 @@ describe("PUT and DELETE /links/:id", () => {
 
 describe("GET /go/:id", () => {
   process.env.REPORT_URL = "http://report.test";
+  process.env.INTERNAL_KEY = "test-internal-key";
   let fetchMock: jest.SpyInstance;
 
   beforeEach(() => {
@@ -95,7 +96,11 @@ describe("GET /go/:id", () => {
     expect(res.headers.location).toBe("https://github.com");
     expect(fetchMock).toHaveBeenCalledWith(
       "http://report.test/clicks",
-      expect.objectContaining({ method: "POST", body: JSON.stringify({ linkId: 5 }) })
+      expect.objectContaining({
+        method: "POST",
+        body: JSON.stringify({ linkId: 5 }),
+        headers: expect.objectContaining({ "X-Internal-Key": "test-internal-key" }),
+      })
     );
   });
 
