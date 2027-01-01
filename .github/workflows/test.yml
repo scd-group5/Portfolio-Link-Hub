@@ -4,6 +4,12 @@ on:
   push:
   pull_request:
 
+env:
+  INTERNAL_KEY: ci-test-only-key
+
+jobs:
+
+
 jobs:
   # Unit tests: one parallel job per service (a "matrix").
   unit:
