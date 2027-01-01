@@ -4,9 +4,13 @@ on:
   push:
   pull_request:
 
+env:
+  INTERNAL_KEY: ci-test-only-key
+
 jobs:
   # Unit tests: one parallel job per service (a "matrix").
   unit:
+
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false # one failing service doesn't cancel the others
